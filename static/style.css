@@ -3,8 +3,9 @@
     --bg-card: #ffffff;
     --sidebar-bg: #1e293b;
     --sidebar-hover: #334155;
-    --primary: #0284c7;
-    --teal: #0f766e;
+    --primary: #0066ff;
+    --primary-dark: #0052cc;
+    --teal: #198754;
     --text-main: #0f172a;
     --text-muted: #64748b;
     --border: #e2e8f0;
@@ -23,6 +24,9 @@ body {
     background-color: var(--bg-main);
     color: var(--text-main);
     font-size: 0.9rem;
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
 }
 
 .layout {
@@ -30,7 +34,9 @@ body {
     min-height: 100vh;
 }
 
-/* Sidebar */
+/* ==========================================
+   SIDEBAR (BARRA LATERAL)
+   ========================================== */
 .sidebar {
     width: 240px;
     background: var(--sidebar-bg);
@@ -101,7 +107,9 @@ body {
     text-align: center;
 }
 
-/* Main Content */
+/* ==========================================
+   CONTEÚDO PRINCIPAL E TOPBAR
+   ========================================== */
 .main-content {
     flex: 1;
     margin-left: 240px;
@@ -139,6 +147,7 @@ body {
     outline: none;
     width: 100%;
     font-size: 0.85rem;
+    color: var(--text-main);
 }
 
 .topbar-right {
@@ -148,12 +157,12 @@ body {
 }
 
 .unit-badge {
-    background: #f1f5f9;
+    background: #dcfce7;
+    color: #000000 !important;
     padding: 6px 12px;
     border-radius: 6px;
     font-size: 0.8rem;
     font-weight: 600;
-    color: var(--text-muted);
     display: flex;
     align-items: center;
     gap: 6px;
@@ -165,7 +174,7 @@ body {
     gap: 6px;
     font-size: 0.8rem;
     font-weight: 600;
-    color: var(--text-muted);
+    color: #000000 !important;
 }
 
 .status-dot {
@@ -180,9 +189,12 @@ body {
     max-width: 1350px;
     width: 100%;
     margin: 0 auto;
+    flex: 1;
 }
 
-/* Elementos Comuns (Cards, Tabelas e Botões) */
+/* ==========================================
+   COMPONENTES (CARDS, TABELAS E BOTÕES)
+   ========================================== */
 .card {
     background: var(--bg-card);
     padding: 20px;
@@ -217,15 +229,29 @@ body {
 .btn {
     padding: 10px 16px;
     border: none;
-    border-radius: 6px;
+    border-radius: 20px;
     font-weight: 600;
     cursor: pointer;
     font-size: 0.88rem;
     text-align: center;
     display: inline-block;
+    text-decoration: none;
+    transition: background 0.15s ease;
 }
-.btn-primary { background: var(--primary); color: #fff; }
-.btn-teal { background: var(--teal); color: #fff; }
+
+.btn-primary, .btn-blue { 
+    background: #0066ff !important; 
+    color: #fff !important; 
+}
+.btn-primary:hover, .btn-blue:hover { 
+    background: #0052cc !important; 
+}
+
+.btn-success, .switch-verde, .btn-green { 
+    background: #198754 !important; 
+    color: #fff !important; 
+    border-color: #198754 !important;
+}
 
 table {
     width: 100%;
@@ -254,10 +280,41 @@ td {
     padding: 24px;
 }
 
-/* =========================================================
-   ESTILOS DA VISÃO GERAL (CARDS KPI E PAINEL INFERIOR)
-   ========================================================= */
+/* ==========================================
+   CORREÇÃO DE TEXTOS E SELECTS
+   ========================================== */
+select, 
+.form-select {
+    color: #333333 !important;
+    background-color: #ffffff !important;
+}
 
+select option {
+    color: #333333 !important;
+    background-color: #ffffff !important;
+}
+
+.user-name,
+.user-role,
+.profile-name,
+.profile-role,
+.user-info,
+.medico-nome,
+.medico-cargo {
+    color: #000000 !important;
+}
+
+/* Sobrescrição total para elementos Bootstrap .bg-success ficarem pretos */
+.bg-success,
+.badge-success {
+    background-color: #000000 !important;
+    --bs-bg-opacity: 1 !important;
+    color: #ffffff !important;
+}
+
+/* ==========================================
+   VISÃO GERAL (KPIs E BOTÕES MODERNOS NO RODAPÉ)
+   ========================================== */
 .kpi-grid {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
@@ -285,9 +342,9 @@ td {
     box-shadow: 0 10px 25px rgba(15, 23, 42, 0.08);
 }
 
-.kpi-blue { border-top-color: #0284c7; }
-.kpi-teal { border-top-color: #0d9488; }
-.kpi-indigo { border-top-color: #4f46e5; }
+.kpi-blue { border-top-color: #0066ff; }
+.kpi-teal, .kpi-green { border-top-color: #198754; }
+.kpi-indigo { border-top-color: #e11d48; }
 .kpi-rose { border-top-color: #e11d48; }
 
 .kpi-top {
@@ -315,11 +372,6 @@ td {
     font-size: 1.05rem;
 }
 
-.kpi-blue .kpi-icon { background: #e0f2fe; color: #0284c7; }
-.kpi-teal .kpi-icon { background: #ccfbf1; color: #0d9488; }
-.kpi-indigo .kpi-icon { background: #e0e7ff; color: #4f46e5; }
-.kpi-rose .kpi-icon { background: #ffe4e6; color: #e11d48; }
-
 .kpi-number {
     font-size: 2.3rem;
     font-weight: 700;
@@ -329,18 +381,55 @@ td {
 }
 
 .kpi-footer {
-    font-size: 0.8rem;
-    font-weight: 600;
-    color: var(--text-muted);
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
     padding-top: 10px;
     border-top: 1px solid #f1f5f9;
 }
 
-.kpi-card:hover .kpi-footer {
-    color: var(--primary);
+.kpi-footer a, 
+.kpi-card a {
+    display: block;
+    padding: 8px 12px;
+    border-radius: 8px;
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: #000000 !important;
+    text-decoration: none;
+    transition: all 0.2s ease;
+    text-align: left;
+}
+
+.kpi-blue .kpi-footer a {
+    background: #f0f7ff;
+    border-left: 4px solid #0066ff;
+}
+.kpi-blue .kpi-footer a:hover {
+    background: #e0f0fe;
+}
+
+.kpi-teal .kpi-footer a,
+.kpi-green .kpi-footer a {
+    background: #f0fdf4;
+    border-left: 4px solid #198754;
+}
+.kpi-teal .kpi-footer a:hover,
+.kpi-green .kpi-footer a:hover {
+    background: #dcfce7;
+}
+
+.kpi-indigo .kpi-footer a {
+    background: #fefce8;
+    border-left: 4px solid #ca8a04;
+}
+.kpi-indigo .kpi-footer a:hover {
+    background: #fef9c3;
+}
+
+.kpi-rose .kpi-footer a {
+    background: #fff1f2;
+    border-left: 4px solid #e11d48;
+}
+.kpi-rose .kpi-footer a:hover {
+    background: #ffe4e6;
 }
 
 .shortcut-item {
@@ -356,6 +445,7 @@ td {
     font-size: 0.88rem;
     font-weight: 500;
     transition: all 0.15s ease;
+    margin-bottom: 8px;
 }
 
 .shortcut-item:hover {
@@ -363,12 +453,6 @@ td {
     border-color: var(--primary);
     color: var(--primary);
     transform: translateX(3px);
-}
-
-.shortcut-item span {
-    display: flex;
-    align-items: center;
-    gap: 10px;
 }
 
 .status-row {
@@ -380,10 +464,6 @@ td {
     font-size: 0.88rem;
 }
 
-.status-row:last-child {
-    border-bottom: none;
-}
-
 .badge {
     padding: 4px 10px;
     border-radius: 99px;
@@ -391,11 +471,9 @@ td {
     font-weight: 600;
 }
 
-.badge-success {
-    background: #dcfce7;
-    color: #166534;
-}
-
+/* ==========================================
+   RESPONSIVIDADE
+   ========================================== */
 @media (max-width: 900px) {
     .split-layout { grid-template-columns: 1fr; }
     .sidebar { width: 70px; padding: 16px 8px; }

@@ -1,85 +1,170 @@
-{% extends "base.html" %}
-{% block title %}Pacientes • MedCore{% endblock %}
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+    <meta charset="UTF-8">
+    <title>Gestão de Pacientes - MedCore</title>
+    <!-- Bootstrap CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body class="bg-light" style="overflow-x: hidden;">
 
-{% block content %}
-<div class="page-header">
-    <div>
-        <h1>Gestão de Pacientes</h1>
-        <p>Cadastre novos pacientes e consulte os prontuários ativos com facilidade.</p>
+    <div class="container-fluid p-0">
+        <div class="row g-0">
+            
+            <!-- BARRA LATERAL (SIDEBAR) -->
+            <div class="col-auto bg-dark text-white d-flex flex-column justify-content-between p-3" style="width: 260px; min-height: 100vh;">
+                <div>
+                    <!-- Logo / Título -->
+                    <div class="d-flex align-items-center mb-4 px-2">
+                        <h4 class="m-0 fw-bold text-white">🏥 MedCore</h4>
+                    </div>
+
+                    <!-- Links de Navegação -->
+                    <ul class="nav nav-pills flex-column gap-2">
+                        <li class="nav-item">
+                            <a href="{{ url_for('index') }}" class="nav-link text-white">📊 Visão Geral</a>
+                        </li>
+                        <li class="nav-item">
+                            <a href="{{ url_for('pacientes') }}" class="nav-link active bg-primary text-white">👥 Pacientes</a>
+                        </li>
+                        <li class="nav-item">
+                            <a href="{{ url_for('medicos') }}" class="nav-link text-white">🩺 Área Médica</a>
+                        </li>
+                        <li class="nav-item">
+                            <a href="{{ url_for('exames') }}" class="nav-link text-white">🔬 Exames</a>
+                        </li>
+                        <li class="nav-item">
+                            <a href="{{ url_for('ajuda') }}" class="nav-link text-white">🚨 Triagem & Ajuda</a>
+                        </li>
+                    </ul>
+                </div>
+
+                <!-- Rodapé da Sidebar -->
+                <div class="px-2 text-muted small">
+                    MedCore v2.5 • Seguro
+                </div>
+            </div>
+
+            <!-- CONTEÚDO PRINCIPAL -->
+            <div class="col">
+                <!-- Barra Superior (Navbar) -->
+                <nav class="navbar navbar-expand-lg navbar-light bg-white shadow-sm px-4 mb-4">
+                    <div class="container-fluid">
+                        <!-- Pesquisa -->
+                        <form action="{{ url_for('busca') }}" method="GET" class="d-flex w-25">
+                            <input class="form-control rounded-pill bg-light border-0 ps-3" type="search" name="q" placeholder="Pesquisar paciente, médico, CRM...">
+                        </form>
+
+                        <!-- Informações do Usuário e Sair -->
+                        <div class="d-flex align-items-center gap-3">
+                            <span class="badge bg-light text-dark border px-3 py-2 rounded-pill">🏥 Unidade Central</span>
+                            <span class="badge bg-success bg-opacity-15 text-success px-3 py-2 rounded-pill">🟢 {{ current_user.id }} ({{ current_user.perfil | capitalize }})</span>
+                            <a href="{{ url_for('logout') }}" class="btn btn-primary rounded-pill px-4">Sair</a>
+                        </div>
+                    </div>
+                </nav>
+
+                <!-- Conteúdo da Página de Pacientes -->
+                <div class="container-fluid px-4">
+                    <div class="mb-4">
+                        <h2 class="fw-bold text-dark">Gestão de Pacientes</h2>
+                        <p class="text-muted">Gerencie o cadastro de pacientes e consulte o histórico de internamentos.</p>
+                    </div>
+
+                    <!-- Mensagens Flash -->
+                    {% with messages = get_flashed_messages(with_categories=true) %}
+                        {% if messages %}
+                            {% for category, message in messages %}
+                                <div class="alert alert-{{ category }}">{{ message }}</div>
+                            {% endfor %}
+                        {% endif %}
+                    {% endwith %}
+
+                    <!-- Layout em Duas Colunas -->
+                    <div class="row">
+                        <!-- Formulário de Cadastro -->
+                        <div class="col-lg-4 mb-4">
+                            <div class="card shadow-sm border-0 rounded-4">
+                                <div class="card-body p-4">
+                                    <h4 class="fw-bold mb-3">Cadastrar Paciente</h4>
+                                    <form method="POST" action="/pacientes">
+                                        <div class="mb-3">
+                                            <label class="form-label text-muted small fw-bold">Nome do(a) Paciente</label>
+                                            <input type="text" name="nome" class="form-control bg-light border-0" placeholder="Ex: Ana Maria" required>
+                                        </div>
+                                        <div class="mb-3">
+                                            <label class="form-label text-muted small fw-bold">CPF</label>
+                                            <input type="text" name="cpf" class="form-control bg-light border-0" placeholder="000.000.000-00" required>
+                                        </div>
+                                        <div class="mb-3">
+                                            <label class="form-label text-muted small fw-bold">Idade</label>
+                                            <input type="number" name="idade" class="form-control bg-light border-0" placeholder="Ex: 35" required>
+                                        </div>
+                                        {% if perfil == 'medico' %}
+                                        <div class="mb-3">
+                                            <label class="form-label text-muted small fw-bold">Doença / Diagnóstico</label>
+                                            <input type="text" name="doenca" class="form-control bg-light border-0" placeholder="Estado de saúde...">
+                                        </div>
+                                        {% endif %}
+                                        <button type="submit" class="btn btn-success text-white w-100 rounded-pill py-2 mt-2" style="background-color: #0d6efd;">Registrar Paciente</button>
+                                    </form>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Tabela de Listagem -->
+                        <div class="col-lg-8">
+                            <div class="card shadow-sm border-0 rounded-4">
+                                <div class="card-body p-4">
+                                    <div class="d-flex justify-content-between align-items-center mb-3">
+                                        <h4 class="fw-bold m-0">Pacientes Ativos</h4>
+                                        <span class="badge bg-success bg-opacity-10 text-success rounded-pill px-3 py-2">{{ pacientes | length }} Pacientes</span>
+                                    </div>
+
+                                    <div class="table-responsive">
+                                        <table class="table align-middle mt-2">
+                                            <thead class="text-muted small">
+                                                <tr>
+                                                    <th>NOME</th>
+                                                    <th>CPF</th>
+                                                    <th>IDADE</th>
+                                                    <th>DIAGNÓSTICO</th>
+                                                    <th class="text-end">AÇÕES</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                                {% for p in pacientes %}
+                                                <tr>
+                                                    <td class="fw-bold">{{ p.nome }}</td>
+                                                    <td>{{ p.cpf }}</td>
+                                                    <td>{{ p.idade }} anos</td>
+                                                    <td>{{ p.doenca }}</td>
+                                                    <td class="text-end">
+                                                        <a href="{{ url_for('editar_paciente', id=p.id) }}" class="btn btn-sm btn-outline-primary rounded-pill px-3 me-1">Editar</a>
+                                                        <a href="{{ url_for('apagar_paciente', id=p.id) }}" class="btn btn-sm btn-outline-danger rounded-pill px-3" onclick="return confirm('Tem certeza que deseja remover este paciente?');">Remover</a>
+                                                    </td>
+                                                </tr>
+                                                {% else %}
+                                                <tr>
+                                                    <td colspan="5" class="text-center text-muted py-4">Nenhum paciente cadastrado no momento.</td>
+                                                </tr>
+                                                {% endfor %}
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+
+        </div>
     </div>
-</div>
 
-<div class="split-layout">
-    <!-- Formulário de Cadastro -->
-    <section class="card">
-        <h2><i class="fa-solid fa-user-plus" style="color: var(--primary);"></i> Novo Paciente</h2>
-        <form method="POST" action="{{ url_for('pacientes') }}" class="form-grid">
-            <div class="form-group">
-                <label>Nome Completo</label>
-                <input type="text" name="nome" placeholder="Ex: Maria Oliveira" required>
-            </div>
-            <div class="form-group">
-                <label>CPF</label>
-                <input type="text" name="cpf" placeholder="000.000.000-00" id="cpf-input" required>
-            </div>
-            <div class="form-group">
-                <label>Idade</label>
-                <input type="number" name="idade" placeholder="Ex: 42" min="0" max="120" required>
-            </div>
-            <div class="form-group">
-                <label>Sintomas / Queixa Principal</label>
-                <textarea name="observacoes" rows="3" placeholder="Descreva brevemente os sintomas ou motivo da consulta..."></textarea>
-            </div>
-            <button type="submit" class="btn btn-primary">
-                <i class="fa-solid fa-check"></i> Cadastrar Paciente
-            </button>
-        </form>
-    </section>
-
-    <!-- Lista de Pacientes com Busca Rápida -->
-    <section class="card">
-        <div class="card-header-flex" style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
-            <h2><i class="fa-solid fa-hospital-user" style="color: var(--primary);"></i> Pacientes na Fila / Ativos</h2>
-            <span class="badge badge-success">{{ pacientes|length }} Registrados</span>
-        </div>
-
-        <div class="table-responsive">
-            <table>
-                <thead>
-                    <tr>
-                        <th>Paciente</th>
-                        <th>CPF</th>
-                        <th>Idade</th>
-                        <th>Observações</th>
-                        <th>Ações</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    {% for p in pacientes %}
-                    <tr>
-                        <td>
-                            <strong>{{ p.nome }}</strong>
-                        </td>
-                        <td><span class="code-pill">{{ p.cpf }}</span></td>
-                        <td>{{ p.idade }} anos</td>
-                        <td><span class="text-muted">{{ p.observacoes or 'Nenhuma observação' }}</span></td>
-                        <td>
-                            <button class="btn-icon" title="Ver Prontuário" onclick="alert('Visualizar prontuário de {{ p.nome }}')">
-                                <i class="fa-solid fa-file-medical"></i>
-                            </button>
-                        </td>
-                    </tr>
-                    {% else %}
-                    <tr>
-                        <td colspan="5" class="empty-state">
-                            <i class="fa-solid fa-folder-open" style="font-size: 2rem; margin-bottom: 8px; color: var(--text-muted);"></i>
-                            <p>Nenhum paciente cadastrado no momento.</p>
-                        </td>
-                    </tr>
-                    {% endfor %}
-                </tbody>
-            </table>
-        </div>
-    </section>
-</div>
-{% endblock %}
+    <!-- Bootstrap JS Bundle -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

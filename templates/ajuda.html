@@ -1,39 +1,171 @@
-{% extends "base.html" %}
-{% block title %}Triagem & Ajuda • MedCore{% endblock %}
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Resultado da Pesquisa - MedCore</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body class="bg-light" style="overflow-x: hidden;">
 
-{% block content %}
-<div class="page-header">
-    <div>
-        <h1>Registros de Ajuda / Triagem</h1>
-        <p>Atendimentos de urgência e chamados de suporte clínico.</p>
-    </div>
-</div>
+    <div class="container-fluid p-0">
+        <div class="row g-0">
+            
+            <!-- SIDEBAR -->
+            <div class="col-auto bg-dark text-white d-flex flex-column justify-content-between p-3" style="width: 260px; min-height: 100vh;">
+                <div>
+                    <div class="d-flex align-items-center mb-4 px-2">
+                        <h4 class="m-0 fw-bold text-white"><i class="fa-solid fa-heart-pulse text-primary me-2"></i> MedCore</h4>
+                    </div>
+                    <ul class="nav nav-pills flex-column gap-2">
+                        <li class="nav-item"><a href="{{ url_for('index') }}" class="nav-link text-white">📊 Visão Geral</a></li>
+                        <li class="nav-item"><a href="{{ url_for('pacientes') }}" class="nav-link text-white">👥 Pacientes</a></li>
+                        <li class="nav-item"><a href="{{ url_for('medicos') }}" class="nav-link text-white">🩺 Área Médica</a></li>
+                        <li class="nav-item"><a href="{{ url_for('exames') }}" class="nav-link text-white">🔬 Exames</a></li>
+                        <li class="nav-item"><a href="{{ url_for('ajuda') }}" class="nav-link text-white">🚨 Triagem & Ajuda</a></li>
+                    </ul>
+                </div>
+                <div class="px-2 text-muted small">MedCore v2.5 • Seguro</div>
+            </div>
 
-<div class="card">
-    <h2><i class="fa-solid fa-truck-medical"></i> Atendimentos Ativos</h2>
-    <div class="table-responsive">
-        <table>
-            <thead>
-                <tr>
-                    <th>ID</th>
-                    <th>Descrição</th>
-                    <th>Prioridade</th>
-                </tr>
-            </thead>
-            <tbody>
-                {% for r in registros %}
-                <tr>
-                    <td>#{{ r.id }}</td>
-                    <td>{{ r.descricao }}</td>
-                    <td><span class="badge badge-success">Urgente</span></td>
-                </tr>
-                {% else %}
-                <tr>
-                    <td colspan="3" class="empty-state">Nenhum registro de ajuda no momento.</td>
-                </tr>
-                {% endfor %}
-            </tbody>
-        </table>
+            <!-- CONTEÚDO PRINCIPAL -->
+            <div class="col">
+                <nav class="navbar navbar-expand-lg navbar-light bg-white shadow-sm px-4 mb-4">
+                    <div class="container-fluid">
+                        <form action="{{ url_for('busca') }}" method="GET" class="d-flex w-25">
+                            <input class="form-control rounded-pill bg-light border-0 ps-3" type="search" name="q" value="{{ termo }}" placeholder="Pesquisar..." required>
+                        </form>
+                        <div class="d-flex align-items-center gap-3">
+                            <span class="badge bg-light text-dark border px-3 py-2 rounded-pill">🏥 Unidade Central</span>
+                            <span class="badge bg-success bg-opacity-15 text-success px-3 py-2 rounded-pill">🟢 {{ current_user.id }} ({{ current_user.perfil | capitalize }})</span>
+                            <a href="{{ url_for('logout') }}" class="btn btn-primary rounded-pill px-4">Sair</a>
+                        </div>
+                    </div>
+                </nav>
+
+                <div class="container-fluid px-4">
+                    <div class="mb-4 d-flex justify-content-between align-items-center">
+                        <div>
+                            <h2 class="fw-bold text-dark">Resultados da Pesquisa</h2>
+                            <p class="text-muted m-0">A pesquisar por: <strong>"{{ termo }}"</strong></p>
+                        </div>
+                        <a href="{{ url_for('index') }}" class="btn btn-outline-secondary rounded-pill px-4">Voltar ao Início</a>
+                    </div>
+
+                    {% with messages = get_flashed_messages(with_categories=true) %}
+                        {% if messages %}
+                            {% for category, message in messages %}
+                                <div class="alert alert-{{ category }}">{{ message }}</div>
+                            {% endfor %}
+                        {% endif %}
+                    {% endwith %}
+
+                    <!-- Pacientes Encontrados -->
+                    <div class="card shadow-sm border-0 rounded-4 mb-4">
+                        <div class="card-body p-4">
+                            <div class="d-flex justify-content-between align-items-center mb-3">
+                                <h4 class="fw-bold m-0 text-primary">👥 Pacientes ({{ pacientes | length }})</h4>
+                                <a href="{{ url_for('pacientes') }}" class="btn btn-sm btn-outline-primary rounded-pill px-3">Ir para Gestão de Pacientes ➔</a>
+                            </div>
+                            {% if pacientes %}
+                            <div class="table-responsive">
+                                <table class="table align-middle">
+                                    <thead class="text-muted small">
+                                        <tr><th>NOME</th><th>CPF</th><th>IDADE</th><th>DIAGNÓSTICO</th><th class="text-end">AÇÃO</th></tr>
+                                    </thead>
+                                    <tbody>
+                                        {% for p in pacientes %}
+                                        <tr>
+                                            <td class="fw-bold">{{ p.nome }}</td>
+                                            <td>{{ p.cpf }}</td>
+                                            <td>{{ p.idade }} anos</td>
+                                            <td>{{ p.doenca }}</td>
+                                            <td class="text-end">
+                                                <a href="{{ url_for('editar_paciente', id=p.id) }}" class="btn btn-sm btn-primary rounded-pill px-3">Editar / Ver</a>
+                                            </td>
+                                        </tr>
+                                        {% endfor %}
+                                    </tbody>
+                                </table>
+                            </div>
+                            {% else %}
+                            <p class="text-muted m-0">Nenhum paciente encontrado com este termo.</p>
+                            {% endif %}
+                        </div>
+                    </div>
+
+                    <!-- Médicos Encontrados -->
+                    <div class="card shadow-sm border-0 rounded-4 mb-4">
+                        <div class="card-body p-4">
+                            <div class="d-flex justify-content-between align-items-center mb-3">
+                                <h4 class="fw-bold m-0 text-success">🩺 Médicos ({{ medicos | length }})</h4>
+                                <a href="{{ url_for('medicos') }}" class="btn btn-sm btn-outline-success rounded-pill px-3">Ir para Área Médica ➔</a>
+                            </div>
+                            {% if medicos %}
+                            <div class="table-responsive">
+                                <table class="table align-middle">
+                                    <thead class="text-muted small">
+                                        <tr><th>PROFISSIONAL</th><th>CRM</th><th>ESPECIALIDADE</th><th class="text-end">AÇÃO</th></tr>
+                                    </thead>
+                                    <tbody>
+                                        {% for m in medicos %}
+                                        <tr>
+                                            <td class="fw-bold">{{ m.nome }}</td>
+                                            <td>{{ m.crm }}</td>
+                                            <td>{{ m.especialidade }}</td>
+                                            <td class="text-end">
+                                                <a href="{{ url_for('editar_medico', id=m.id) }}" class="btn btn-sm btn-success rounded-pill px-3">Editar / Ver</a>
+                                            </td>
+                                        </tr>
+                                        {% endfor %}
+                                    </tbody>
+                                </table>
+                            </div>
+                            {% else %}
+                            <p class="text-muted m-0">Nenhum médico encontrado com este termo.</p>
+                            {% endif %}
+                        </div>
+                    </div>
+
+                    <!-- Exames Encontrados -->
+                    <div class="card shadow-sm border-0 rounded-4 mb-4">
+                        <div class="card-body p-4">
+                            <div class="d-flex justify-content-between align-items-center mb-3">
+                                <h4 class="fw-bold m-0 text-warning">🔬 Exames ({{ exames | length }})</h4>
+                                <a href="{{ url_for('exames') }}" class="btn btn-sm btn-outline-warning text-dark rounded-pill px-3">Ir para Gestão de Exames ➔</a>
+                            </div>
+                            {% if exames %}
+                            <div class="table-responsive">
+                                <table class="table align-middle">
+                                    <thead class="text-muted small">
+                                        <tr><th>EXAME</th><th>ID PACIENTE</th><th class="text-end">AÇÃO</th></tr>
+                                    </thead>
+                                    <tbody>
+                                        {% for e in exames %}
+                                        <tr>
+                                            <td class="fw-bold">{{ e.nome_exame }}</td>
+                                            <td>ID: {{ e.paciente_id }}</td>
+                                            <td class="text-end">
+                                                <a href="{{ url_for('exames') }}" class="btn btn-sm btn-warning rounded-pill px-3 text-white">Gerir Exames</a>
+                                            </td>
+                                        </tr>
+                                        {% endfor %}
+                                    </tbody>
+                                </table>
+                            </div>
+                            {% else %}
+                            <p class="text-muted m-0">Nenhum exame encontrado com este termo.</p>
+                            {% endif %}
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+        </div>
     </div>
-</div>
-{% endblock %}
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

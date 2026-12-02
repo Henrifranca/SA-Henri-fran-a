@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+    <meta charset="UTF-8">
+    <title>Editar Paciente - MedCore</title>
+    <!-- Bootstrap CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body class="bg-light p-5">
+    <div class="container" style="max-width: 600px;">
+        <div class="card shadow-sm border-0 rounded-4 p-4">
+            
+            <!-- Cabeçalho com o Título e o Botão de Sair da Edição -->
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <h3 class="fw-bold m-0">Editar Paciente</h3>
+                <a href="{{ url_for('pacientes') }}" class="btn btn-outline-dark btn-sm rounded-pill px-3">✕ Sair da Edição</a>
+            </div>
+
+            <!-- Formulário de Edição -->
+            <form method="POST">
+                <div class="mb-3">
+                    <label class="form-label text-muted small fw-bold">Nome</label>
+                    <input type="text" name="nome" value="{{ paciente.nome }}" class="form-control bg-light border-0" required>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label text-muted small fw-bold">CPF</label>
+                    <input type="text" name="cpf" value="{{ paciente.cpf }}" class="form-control bg-light border-0" required>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label text-muted small fw-bold">Idade</label>
+                    <input type="number" name="idade" value="{{ paciente.idade }}" class="form-control bg-light border-0" required>
+                </div>
+                {% if perfil == 'medico' %}
+                <div class="mb-3">
+                    <label class="form-label text-muted small fw-bold">Diagnóstico / Doença</label>
+                    <input type="text" name="doenca" value="{{ paciente.doenca }}" class="form-control bg-light border-0">
+                </div>
+                {% endif %}
+                
+                <!-- Botões de Ação Inferiores -->
+                <div class="d-flex gap-2 mt-4">
+                    <button type="submit" class="btn btn-primary rounded-pill px-4">Salvar Alterações</button>
+                    <a href="{{ url_for('pacientes') }}" class="btn btn-outline-secondary rounded-pill px-4">Cancelar</a>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Bootstrap JS Bundle -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

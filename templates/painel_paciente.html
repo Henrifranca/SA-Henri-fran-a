@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+    <meta charset="UTF-8">
+    <title>Painel do Paciente - MedCore</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body class="bg-light">
+
+    <!-- Navbar superior simples para o paciente -->
+    <nav class="navbar navbar-expand-lg navbar-light bg-white shadow-sm px-4 mb-4">
+        <div class="container-fluid">
+            <h4 class="m-0 fw-bold text-primary">🏥 MedCore - Portal do Paciente</h4>
+            <div class="d-flex align-items-center gap-3">
+                <span class="badge bg-success bg-opacity-15 text-success px-3 py-2 rounded-pill">🟢 CPF: {{ usuario }}</span>
+                <a href="{{ url_for('logout') }}" class="btn btn-primary rounded-pill px-4">Sair</a>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container py-4">
+        <div class="mb-4">
+            <h2 class="fw-bold text-dark">Os Meus Exames</h2>
+            <p class="text-muted">Consulte abaixo o estado e o histórico de exames associados ao seu registo.</p>
+        </div>
+
+        <div class="card shadow-sm border-0 rounded-4">
+            <div class="card-body p-4">
+                <div class="table-responsive">
+                    <table class="table align-middle mt-2">
+                        <thead class="text-muted small">
+                            <tr>
+                                <th>NOME DO EXAME</th>
+                                <th>ESTADO NO SISTEMA</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for e in exames %}
+                            <tr>
+                                <td class="fw-bold text-dark">{{ e.nome_exame }}</td>
+                                <td><span class="badge bg-success bg-opacity-10 text-success border border-success px-3 py-2">Registado e Validado</span></td>
+                            </tr>
+                            {% else %}
+                            <tr>
+                                <td colspan="2" class="text-center text-muted py-4">Ainda não existem exames registados em seu nome.</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</body>
+</html>

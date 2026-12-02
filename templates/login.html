@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="pt-BR">
+<html lang="pt">
 <head>
     <!-- Define a codificação de caracteres e permite a adaptação para dispositivos móveis. -->
     <meta charset="UTF-8">
@@ -15,11 +15,11 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
 
     <!-- Carrega o arquivo CSS responsável pela aparência do sistema. -->
-    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
 </head>
 
 <!-- Centraliza o formulário de login na tela e aplica a cor de fundo definida no CSS. -->
-<body style="display: flex; align-items: center; justify-content: center; height: 100vh; background: var(--sidebar-bg);">
+<body style="display: flex; align-items: center; justify-content: center; height: 100vh; background: var(--sidebar-bg); margin: 0;">
 
     <!-- Cartão principal que reúne os elementos de identificação e acesso. -->
     <div class="card" style="width: 100%; max-width: 400px; padding: 30px;">
@@ -37,28 +37,38 @@
             <p style="color: var(--text-muted); font-size: 0.85rem;">Entre com suas credenciais do sistema</p>
         </div>
 
+        <!-- Exibição de mensagens do Flask (Erros ou Avisos de Acesso) -->
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                    <div class="alert alert-{{ category }} mb-3" style="font-size: 0.85rem; padding: 10px; border-radius: 6px;">{{ message }}</div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+
         <!-- Formulário enviado ao Flask pelo método POST, utilizando a rota de login. -->
         <form method="POST" action="{{ url_for('login') }}" class="form-grid">
 
             <!-- Campo destinado à identificação do usuário no sistema. -->
-            <div class="form-group">
-                <label>Identificação (Usuário / CPF / CRM)</label>
-                <input type="text" name="usuario" placeholder="Digite seu registro..." required>
+            <div class="form-group mb-3">
+                <label style="font-size: 0.85rem; font-weight: 600; margin-bottom: 5px; display: block;">Identificação (Usuário / CPF / CRM)</label>
+                <input type="text" name="usuario" class="form-control" placeholder="Digite seu registro..." required style="width: 100%; padding: 10px; border-radius: 6px; border: 1px solid var(--border);">
             </div>
 
             <!-- Permite selecionar o perfil de acesso correspondente ao usuário. -->
-            <div class="form-group">
-                <label>Selecione seu Perfil</label>
-                <select name="perfil" required>
+            <div class="form-group mb-3">
+                <label style="font-size: 0.85rem; font-weight: 600; margin-bottom: 5px; display: block;">Selecione seu Perfil</label>
+                <select name="perfil" class="form-control" required style="width: 100%; padding: 10px; border-radius: 6px; border: 1px solid var(--border);">
                     <option value="">Selecione...</option>
                     <option value="paciente">👤 Paciente</option>
                     <option value="medico">🩺 Médico(a)</option>
                     <option value="enfermeira">💉 Enfermeira(o)</option>
+                    <option value="admin">🛠️ Administrador</option>
                 </select>
             </div>
 
             <!-- Botão responsável por enviar os dados preenchidos para a rota de login. -->
-            <button type="submit" class="btn btn-primary" style="margin-top: 10px;">Entrar no Sistema</button>
+            <button type="submit" class="btn btn-primary w-100 py-2" style="margin-top: 10px; font-weight: 600;">Entrar no Sistema</button>
         </form>
     </div>
 </body>
