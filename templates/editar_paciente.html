@@ -1,3 +1,4 @@
+{# Edição de paciente. Rota: /pacientes/editar/<id> (admin e médico). O campo de diagnóstico só aparece para o médico. Nota: este arquivo aponta para static/css/style.css, que NÃO existe (o CSS fica em static/style.css); por isso o estilo próprio não é carregado aqui — só o Bootstrap (CDN). #}
 <!DOCTYPE html>
 <html lang="pt">
 <head>
@@ -5,44 +6,120 @@
     <title>Editar Paciente - MedCore</title>
     <!-- Bootstrap CSS -->
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
 </head>
-<body class="bg-light p-5">
-    <div class="container" style="max-width: 600px;">
-        <div class="card shadow-sm border-0 rounded-4 p-4">
+<body class="bg-light" style="overflow-x: hidden;">
+
+    <div class="container-fluid p-0">
+        <div class="row g-0">
             
-            <!-- Cabeçalho com o Título e o Botão de Sair da Edição -->
-            <div class="d-flex justify-content-between align-items-center mb-4">
-                <h3 class="fw-bold m-0">Editar Paciente</h3>
-                <a href="{{ url_for('pacientes') }}" class="btn btn-outline-dark btn-sm rounded-pill px-3">✕ Sair da Edição</a>
+            <!-- BARRA LATERAL (SIDEBAR) -->
+            <div class="col-auto bg-dark text-white d-flex flex-column justify-content-between p-3" style="width: 260px; min-height: 100vh;">
+                <div>
+                    <div class="d-flex align-items-center mb-4 px-2">
+                        <h4 class="m-0 fw-bold text-white">🏥 MedCore</h4>
+                    </div>
+
+                    <ul class="nav nav-pills flex-column gap-2">
+                        <li class="nav-item">
+                            <a href="{{ url_for('index') }}" class="nav-link text-white">📊 Visão Geral</a>
+                        </li>
+                        <li class="nav-item">
+                            <a href="{{ url_for('pacientes') }}" class="nav-link active bg-primary text-white">👥 Pacientes</a>
+                        </li>
+                        <li class="nav-item">
+                            <a href="{{ url_for('medicos') }}" class="nav-link text-white">🩺 Área Médica</a>
+                        </li>
+                        <li class="nav-item">
+                            <a href="{{ url_for('exames') }}" class="nav-link text-white">🔬 Exames</a>
+                        </li>
+                        <li class="nav-item">
+                            <a href="{{ url_for('ajuda') }}" class="nav-link text-white">🚨 Triagem & Ajuda</a>
+                        </li>
+                    </ul>
+                </div>
+
+                <div class="px-2 text-muted small">
+                    MedCore v2.5 • Seguro
+                </div>
             </div>
 
-            <!-- Formulário de Edição -->
-            <form method="POST">
-                <div class="mb-3">
-                    <label class="form-label text-muted small fw-bold">Nome</label>
-                    <input type="text" name="nome" value="{{ paciente.nome }}" class="form-control bg-light border-0" required>
+            <!-- CONTEÚDO PRINCIPAL -->
+            <div class="col">
+                <nav class="navbar navbar-expand-lg navbar-light bg-white shadow-sm px-4 mb-4">
+                    <div class="container-fluid">
+                        <form action="{{ url_for('busca') }}" method="GET" class="d-flex w-25">
+                            <input class="form-control rounded-pill bg-light border-0 ps-3" type="search" name="q" placeholder="Pesquisar paciente, médico, CRM...">
+                        </form>
+
+                        <div class="d-flex align-items-center gap-3">
+                            <span class="badge bg-light text-dark border px-3 py-2 rounded-pill">🏥 Unidade Central</span>
+                            <span class="badge bg-success bg-opacity-15 text-success px-3 py-2 rounded-pill">🟢 {{ current_user.id }} ({{ current_user.perfil | capitalize }})</span>
+                            <a href="{{ url_for('logout') }}" class="btn btn-primary rounded-pill px-4">Sair</a>
+                        </div>
+                    </div>
+                </nav>
+
+                <div class="container-fluid px-4">
+                    <div class="mb-4 d-flex justify-content-between align-items-center">
+                        <div>
+                            <h2 class="fw-bold text-dark">Editar Paciente #{{ paciente.id }}</h2>
+                            <p class="text-muted m-0">Atualize os dados cadastrais do paciente sem alterar seu identificador único.</p>
+                        </div>
+                        <a href="{{ url_for('pacientes') }}" class="btn btn-outline-secondary rounded-pill px-4">Voltar para Lista</a>
+                    </div>
+
+                    {% with messages = get_flashed_messages(with_categories=true) %}
+                        {% if messages %}
+                            {% for category, message in messages %}
+                                <div class="alert alert-{{ category }}">{{ message }}</div>
+                            {% endfor %}
+                        {% endif %}
+                    {% endwith %}
+
+                    <div class="row justify-content-center">
+                        <div class="col-lg-6">
+                            <div class="card shadow-sm border-0 rounded-4">
+                                <div class="card-body p-4">
+                                    <form method="POST" action="{{ url_for('editar_paciente', id=paciente.id) }}">
+                                        <div class="mb-3">
+                                            <label class="form-label text-muted small fw-bold">Nome do(a) Paciente</label>
+                                            <input type="text" name="nome" value="{{ paciente.nome }}" class="form-control bg-light border-0" required>
+                                        </div>
+
+                                        <div class="mb-3">
+                                            <label class="form-label text-muted small fw-bold">CPF</label>
+                                            <input type="text" name="cpf" value="{{ paciente.cpf }}" class="form-control bg-light border-0" 
+                                                   pattern="\d{3}\.?\d{3}\.?\d{3}-?\d{2}" 
+                                                   maxlength="14" 
+                                                   title="Digite os 11 números do CPF (sem sinais negativos ou letras)" required>
+                                        </div>
+
+                                        <div class="mb-3">
+                                            <label class="form-label text-muted small fw-bold">Idade</label>
+                                            <input type="number" name="idade" value="{{ paciente.idade }}" min="1" max="120" class="form-control bg-light border-0" required>
+                                        </div>
+
+                                        {% if perfil == 'medico' %}
+                                        <div class="mb-3">
+                                            <label class="form-label text-muted small fw-bold">Doença / Diagnóstico</label>
+                                            <input type="text" name="doenca" value="{{ paciente.doenca }}" class="form-control bg-light border-0">
+                                        </div>
+                                        {% endif %}
+
+                                        <div class="d-flex gap-2 mt-4">
+                                            <button type="submit" class="btn btn-primary w-100 rounded-pill py-2">Salvar Alterações</button>
+                                            <a href="{{ url_for('pacientes') }}" class="btn btn-light w-100 rounded-pill py-2 border">Cancelar</a>
+                                        </div>
+                                    </form>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
                 </div>
-                <div class="mb-3">
-                    <label class="form-label text-muted small fw-bold">CPF</label>
-                    <input type="text" name="cpf" value="{{ paciente.cpf }}" class="form-control bg-light border-0" required>
-                </div>
-                <div class="mb-3">
-                    <label class="form-label text-muted small fw-bold">Idade</label>
-                    <input type="number" name="idade" value="{{ paciente.idade }}" class="form-control bg-light border-0" required>
-                </div>
-                {% if perfil == 'medico' %}
-                <div class="mb-3">
-                    <label class="form-label text-muted small fw-bold">Diagnóstico / Doença</label>
-                    <input type="text" name="doenca" value="{{ paciente.doenca }}" class="form-control bg-light border-0">
-                </div>
-                {% endif %}
-                
-                <!-- Botões de Ação Inferiores -->
-                <div class="d-flex gap-2 mt-4">
-                    <button type="submit" class="btn btn-primary rounded-pill px-4">Salvar Alterações</button>
-                    <a href="{{ url_for('pacientes') }}" class="btn btn-outline-secondary rounded-pill px-4">Cancelar</a>
-                </div>
-            </form>
+            </div>
+
         </div>
     </div>
 

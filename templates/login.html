@@ -1,75 +1,67 @@
+{# Tela de login. Rota: / (GET mostra, POST envia). Campos: usuario (texto livre) e perfil (admin, medico, paciente). Não há campo de senha. Nota: este arquivo aponta para static/css/style.css, que NÃO existe (o CSS fica em static/style.css); por isso o estilo próprio não é carregado aqui — só o Bootstrap (CDN). #}
 <!DOCTYPE html>
 <html lang="pt">
 <head>
-    <!-- Define a codificação de caracteres e permite a adaptação para dispositivos móveis. -->
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-
-    <!-- Título exibido na aba do navegador. -->
-    <title>Login • MedCore</title>
-
-    <!-- Carrega a fonte Inter para melhorar a apresentação dos textos. -->
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-
-    <!-- Disponibiliza os ícones utilizados na tela de acesso. -->
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
-
-    <!-- Carrega o arquivo CSS responsável pela aparência do sistema. -->
+    <title>Acesso - MedCore</title>
+    <!-- Bootstrap CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Nosso CSS Personalizado -->
     <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
 </head>
+<body class="login-body">
 
-<!-- Centraliza o formulário de login na tela e aplica a cor de fundo definida no CSS. -->
-<body style="display: flex; align-items: center; justify-content: center; height: 100vh; background: var(--sidebar-bg); margin: 0;">
+    <div class="container">
+        <div class="row justify-content-center">
+            <div class="col-md-5 col-lg-4">
+                
+                <!-- Card de Login Integrado -->
+                <div class="login-card">
+                    <div class="text-center mb-3">
+                        <span class="fs-1">🏥</span>
+                        <h3 class="fw-bold text-dark mb-1 mt-2">MedCore Acesso</h3>
+                        <p class="text-muted small">Entre com suas credenciais do sistema</p>
+                    </div>
 
-    <!-- Cartão principal que reúne os elementos de identificação e acesso. -->
-    <div class="card" style="width: 100%; max-width: 400px; padding: 30px;">
+                    <!-- Mensagens Flash -->
+                    {% with messages = get_flashed_messages(with_categories=true) %}
+                        {% if messages %}
+                            {% for category, message in messages %}
+                                <div class="alert alert-{{ category }} py-2 small mb-3">{{ message }}</div>
+                            {% endfor %}
+                        {% endif %}
+                    {% endwith %}
 
-        <!-- Apresentação visual e identificação do sistema MedCore. -->
-        <div style="text-align: center; margin-bottom: 24px;">
+                    <!-- Formulário -->
+                    <form method="POST" action="/">
+                        <div class="mb-3">
+                            <label class="form-label text-muted small fw-bold">Identificação (Usuário / CPF / CRM)</label>
+                            <input type="text" name="usuario" class="form-control bg-light border-0 py-2" placeholder="Digite seu registro..." required>
+                        </div>
 
-            <!-- Ícone que representa a área da saúde. -->
-            <i class="fa-solid fa-heart-pulse" style="font-size: 2.5rem; color: var(--primary);"></i>
+                        <div class="mb-4">
+                            <label class="form-label text-muted small fw-bold">Selecione seu Perfil</label>
+                            <select name="perfil" class="form-select bg-light border-0 py-2" required>
+                                <option value="" disabled selected>Selecione...</option>
+                                <option value="admin">Administrador</option>
+                                <option value="medico">Médico</option>
+                                <option value="paciente">Paciente</option>
+                            </select>
+                        </div>
 
-            <!-- Nome exibido no cabeçalho da tela de acesso. -->
-            <h1 style="font-size: 1.5rem; margin-top: 10px;">MedCore Acesso</h1>
+                        <button type="submit" class="btn btn-primary w-100 rounded-pill py-2 fw-bold shadow-sm">Entrar no Sistema</button>
+                    </form>
+                </div>
 
-            <!-- Orientação para o usuário inserir seus dados de identificação. -->
-            <p style="color: var(--text-muted); font-size: 0.85rem;">Entre com suas credenciais do sistema</p>
+                <div class="text-center mt-3 text-muted small">
+                    MedCore v2.5 • Ambiente Seguro
+                </div>
+
+            </div>
         </div>
-
-        <!-- Exibição de mensagens do Flask (Erros ou Avisos de Acesso) -->
-        {% with messages = get_flashed_messages(with_categories=true) %}
-            {% if messages %}
-                {% for category, message in messages %}
-                    <div class="alert alert-{{ category }} mb-3" style="font-size: 0.85rem; padding: 10px; border-radius: 6px;">{{ message }}</div>
-                {% endfor %}
-            {% endif %}
-        {% endwith %}
-
-        <!-- Formulário enviado ao Flask pelo método POST, utilizando a rota de login. -->
-        <form method="POST" action="{{ url_for('login') }}" class="form-grid">
-
-            <!-- Campo destinado à identificação do usuário no sistema. -->
-            <div class="form-group mb-3">
-                <label style="font-size: 0.85rem; font-weight: 600; margin-bottom: 5px; display: block;">Identificação (Usuário / CPF / CRM)</label>
-                <input type="text" name="usuario" class="form-control" placeholder="Digite seu registro..." required style="width: 100%; padding: 10px; border-radius: 6px; border: 1px solid var(--border);">
-            </div>
-
-            <!-- Permite selecionar o perfil de acesso correspondente ao usuário. -->
-            <div class="form-group mb-3">
-                <label style="font-size: 0.85rem; font-weight: 600; margin-bottom: 5px; display: block;">Selecione seu Perfil</label>
-                <select name="perfil" class="form-control" required style="width: 100%; padding: 10px; border-radius: 6px; border: 1px solid var(--border);">
-                    <option value="">Selecione...</option>
-                    <option value="paciente">👤 Paciente</option>
-                    <option value="medico">🩺 Médico(a)</option>
-                    <option value="enfermeira">💉 Enfermeira(o)</option>
-                    <option value="admin">🛠️ Administrador</option>
-                </select>
-            </div>
-
-            <!-- Botão responsável por enviar os dados preenchidos para a rota de login. -->
-            <button type="submit" class="btn btn-primary w-100 py-2" style="margin-top: 10px; font-weight: 600;">Entrar no Sistema</button>
-        </form>
     </div>
+
+    <!-- Bootstrap JS Bundle -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
 </body>
 </html>

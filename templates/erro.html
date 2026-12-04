@@ -1,2 +1,3 @@
+{# Página de erro (404). Herda base.html. Espera a variável 'mensagem', mas app.py envia 'erro' — o texto não aparece. As classes 'painel' e 'botao-link' não existem em static/style.css. #}
 {% extends "base.html" %}
 {% block content %}<section class="painel"><h2>Ops!</h2><p>{{ mensagem }}</p><a class="botao-link" href="{{ url_for('index') }}">Voltar ao início</a></section>{% endblock %}

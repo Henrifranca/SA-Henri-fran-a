@@ -1,3 +1,4 @@
+{# Gestão de Exames. Rota: /exames (todos os perfis). Admin/médico veem todos os exames e usam o formulário de solicitação (nome do exame + CPF do paciente, igual ao cadastrado); paciente vê só a própria lista, sem formulário nem botão de remover. Não carrega static/style.css. #}
 <!DOCTYPE html>
 <html lang="pt">
 <head>
@@ -106,7 +107,9 @@
                                                     <td>{{ e.paciente }}</td>
                                                     {% if perfil != 'paciente' %}
                                                     <td class="text-end">
-                                                        <a href="{{ url_for('apagar_exame', id=e.id) }}" class="btn btn-outline-danger btn-sm rounded-pill px-3" onclick="return confirm('Tens a certeza que pretendes apagar este exame?');">Apagar</a>
+                                                        <form action="{{ url_for('apagar_exame', id=e.id) }}" method="POST" style="display:inline;" onsubmit="return confirm('Tem certeza que deseja excluir este registro?');">
+                                                            <button type="submit" class="btn btn-danger btn-sm">Excluir</button>
+                                                        </form>
                                                     </td>
                                                     {% endif %}
                                                 </tr>

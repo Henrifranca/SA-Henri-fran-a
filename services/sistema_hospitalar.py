@@ -1,3 +1,8 @@
+"""
+Versão ANTERIOR do sistema (armazenamento em arquivo JSON). Não é importado nem usado pelo app.py atual,
+que usa SQLAlchemy + SQLite.
+Usa as classes de models/ e grava tudo em sistema_hospitalar.json (na raiz do projeto).
+"""
 import json
 from pathlib import Path
 from models.paciente import Paciente
@@ -6,6 +11,16 @@ from models.exame import Exame
 from models.registro_ajuda import RegistroAjuda
 
 class SistemaHospitalar:
+    """
+    Regras de negócio da versão anterior (valem só para este módulo):
+    - Nome, idade, sintoma e médico/exame exigem preenchimento; idade inteira >= 0;
+      gravidade e intensidade de ajuda de 1 a 5.
+    - fila_prioridade(): maior gravidade primeiro; em empate, o paciente cadastrado antes (menor id).
+    - dar_alta(): remove o paciente e também os exames dele.
+    - registrar_ajuda(): guarda o relato e devolve uma orientação conforme a intensidade;
+      no nível 5 recomenda ajuda presencial imediata.
+    - Toda alteração é salva no JSON (escrita em arquivo temporário e troca, para não corromper).
+    """
     def __init__(self, arquivo_dados=None):
         self.arquivo_dados = Path(arquivo_dados) if arquivo_dados else Path(__file__).resolve().parent.parent / "sistema_hospitalar.json"
         self.pacientes = []

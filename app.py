@@ -1,3 +1,24 @@
+"""
+MedCore — Sistema Hospitalar (aplicação web em Flask).
+
+Este é o ARQUIVO PRINCIPAL: contém a configuração, os modelos do banco, o login e
+todas as rotas (páginas) do sistema. Para iniciar:  python app.py
+e abrir http://127.0.0.1:5000 no navegador.
+
+Visão geral
+-----------
+* Banco de dados: SQLite, gerenciado pelo SQLAlchemy (ORM). O arquivo é criado
+  automaticamente em "banco de dados/hospital.db" na primeira execução.
+* Telas: templates Jinja2 na pasta "templates/"; estilos em "static/".
+* Perfis de acesso (escolhidos no login): "admin", "medico" e "paciente".
+  ATENÇÃO: o login NÃO tem senha e não consulta o banco — o perfil escolhido é
+  confiado como está (ver README, seção Limitações).
+* Entidades: Paciente, Médico, Exame (pertence a um paciente) e Registro de Ajuda.
+
+As pastas "models/" e "services/" e o arquivo "sistema_hospitalar.json" são uma
+versão ANTERIOR (armazenamento em JSON) e NÃO são usados por este arquivo.
+"""
+
 from datetime import datetime
 from functools import wraps
 import os
@@ -15,10 +36,14 @@ from flask_sqlalchemy import SQLAlchemy
 from sqlalchemy.exc import IntegrityError
 
 # Cria a aplicação Flask e configura a chave usada nas sessões.
+# NOTA: a chave está escrita no código (serve só para estudo/demonstração). Em uso
+# real ela deve vir de uma variável de ambiente e nunca ser publicada.
 app = Flask(__name__)
 app.secret_key = "chave_secreta_hospital_segura"
 
 # Configuração do Banco de Dados SQLite para salvar dentro da pasta 'banco de dados'
+# (com espaços). Não confundir com 'banco_de_dados/' (com sublinhado), que guarda
+# apenas os scripts SQL de documentação: estrutura.sql e crud.sql.
 basedir = os.path.abspath(os.path.dirname(__file__))
 db_dir = os.path.join(basedir, 'banco de dados')
 if not os.path.exists(db_dir):
@@ -30,10 +55,33 @@ db = SQLAlchemy(app)
 
 
 # ==========================================
+# FUNÇÕES AUXILIARES DE VALIDAÇÃO
+# ==========================================
+
+def validar_cpf(cpf_texto):
+    """
+    Valida se o CPF contém exatamente 11 dígitos numéricos positivos.
+    Remove pontos e traços de formatação antes de validar.
+
+    Limites conhecidos: não confere os dígitos verificadores e não padroniza o valor
+    — quem chama grava o texto exatamente como foi digitado (com ou sem pontuação).
+    """
+    cpf_limpo = cpf_texto.replace(".", "").replace("-", "").strip()
+    if not cpf_limpo.isdigit() or len(cpf_limpo) != 11:
+        return False
+    return True
+
+
+# ==========================================
 # MODELOS DO BANCO DE DADOS (SQL)
 # ==========================================
 
 class PacienteModel(db.Model):
+    """
+    Tabela "pacientes". CPF é único. "doenca" guarda o diagnóstico (texto livre).
+    Relação 1-N com exames: com cascade="all, delete-orphan", EXCLUIR um paciente
+    também exclui todos os exames dele (feito pelo ORM, sem aviso ao usuário).
+    """
     __tablename__ = "pacientes"
 
     id = db.Column(db.Integer, primary_key=True)
@@ -51,6 +99,7 @@ class PacienteModel(db.Model):
 
 
 class MedicoModel(db.Model):
+    """Tabela "medicos". O CRM é único. Não há relação com pacientes nem com exames."""
     __tablename__ = "medicos"
 
     id = db.Column(db.Integer, primary_key=True)
@@ -60,6 +109,10 @@ class MedicoModel(db.Model):
 
 
 class ExameModel(db.Model):
+    """
+    Tabela "exames": nome do exame + paciente a que pertence (chave estrangeira).
+    Não guarda médico solicitante, data nem resultado.
+    """
     __tablename__ = "exames"
 
     id = db.Column(db.Integer, primary_key=True)
@@ -70,6 +123,10 @@ class ExameModel(db.Model):
 
 
 class AjudaModel(db.Model):
+    """
+    Tabela "registros_ajuda" (triagem/ocorrências). Hoje a aplicação só LÊ esses
+    registros (tela Triagem & Ajuda); não existe tela nem rota para criá-los.
+    """
     __tablename__ = "registros_ajuda"
 
     id = db.Column(db.Integer, primary_key=True)
@@ -91,6 +148,11 @@ login_manager.login_message_category = "danger"
 
 
 class UsuarioLogado(UserMixin):
+    """
+    Usuário "em memória" exigido pelo Flask-Login. Não é uma tabela do banco: guarda
+    apenas o identificador digitado no login e o perfil escolhido.
+    """
+
     def __init__(self, id, perfil):
         self.id = id
         self.perfil = perfil
@@ -98,6 +160,7 @@ class UsuarioLogado(UserMixin):
 
 @login_manager.user_loader
 def load_user(user_id):
+    """Reconstrói o usuário a cada requisição a partir dos dados guardados na sessão."""
     if "usuario" in session and session.get("usuario") == user_id:
         return UsuarioLogado(user_id, session.get("perfil"))
     return None
@@ -109,6 +172,14 @@ def load_user(user_id):
 
 @app.route("/", methods=["GET", "POST"])
 def login():
+    """
+    Tela de login (GET) e entrada no sistema (POST).
+
+    Regra atual: não há senha. Basta informar um identificador (texto livre: nome,
+    CPF ou CRM) e escolher o perfil; os dois campos são obrigatórios. O valor de
+    "perfil" não é conferido contra a lista admin/medico/paciente. Paciente vai para
+    /painel-paciente; os demais perfis vão para /visao-geral.
+    """
     if current_user.is_authenticated:
         if current_user.perfil == "paciente":
             return redirect(url_for("painel_paciente"))
@@ -141,6 +212,7 @@ def login():
 @app.route("/logout")
 @login_required
 def logout():
+    """Encerra a sessão (Flask-Login e sessão do Flask) e volta ao login."""
     logout_user()
     session.clear()
     flash("Sessão encerrada com segurança.", "success")
@@ -154,6 +226,10 @@ def logout():
 @app.route("/visao-geral")
 @login_required
 def index():
+    """
+    Página inicial de admin/médico: totais de pacientes, médicos, exames e registros
+    de ajuda. Paciente é redirecionado ao próprio painel.
+    """
     if current_user.perfil == "paciente":
         return redirect(url_for("painel_paciente"))
 
@@ -181,6 +257,13 @@ def index():
 @app.route("/painel-paciente")
 @login_required
 def painel_paciente():
+    """
+    Portal do paciente: mostra somente os exames do paciente logado.
+
+    O vínculo é feito comparando o identificador digitado no login com o CPF
+    cadastrado (ou com o ID numérico do paciente, pelo filtro .like). Se nada
+    corresponder, a lista aparece vazia. Perfis que não são "paciente" são barrados.
+    """
     perfil = current_user.perfil
     usuario_logado = current_user.id
 
@@ -216,6 +299,14 @@ def painel_paciente():
 @app.route("/pacientes", methods=["GET", "POST"])
 @login_required
 def pacientes():
+    """
+    Lista (GET) e cadastra (POST) pacientes. Acesso: admin e médico.
+
+    Regras do cadastro: nome, CPF e idade são obrigatórios; CPF com 11 dígitos
+    (validar_cpf); idade inteira entre 1 e 120; CPF não pode se repetir (o banco
+    recusa e o erro é tratado). O diagnóstico ("doenca") só é aceito do perfil médico;
+    quando o admin cadastra, grava-se "Aguardando avaliação médica".
+    """
     perfil = current_user.perfil
 
     if perfil == "paciente":
@@ -234,6 +325,10 @@ def pacientes():
 
         if not nome or not cpf or not idade_str:
             flash("Por favor, preencha todos os campos obrigatórios.", "danger")
+            return redirect(url_for("pacientes"))
+
+        if not validar_cpf(cpf):
+            flash("Erro: O CPF deve conter 11 números válidos (não são aceitos valores negativos ou letras).", "danger")
             return redirect(url_for("pacientes"))
 
         try:
@@ -270,6 +365,10 @@ def pacientes():
 @app.route("/pacientes/editar/<int:id>", methods=["GET", "POST"])
 @login_required
 def editar_paciente(id):
+    """
+    Edita nome, CPF e idade de um paciente (admin e médico), com as mesmas validações
+    do cadastro. Só o médico altera o diagnóstico. O ID nunca muda.
+    """
     if current_user.perfil == "paciente":
         flash("Acesso negado.", "danger")
         return redirect(url_for("painel_paciente"))
@@ -277,15 +376,16 @@ def editar_paciente(id):
     paciente = PacienteModel.query.get_or_404(id)
 
     if request.method == "POST":
-        paciente.nome = request.form.get("nome", "").strip()
-        paciente.cpf = request.form.get("cpf", "").strip()
+        nome_novo = request.form.get("nome", "").strip()
+        cpf_novo = request.form.get("cpf", "").strip()
         idade_str = request.form.get("idade", "").strip()
-        
-        if current_user.perfil == "medico":
-            paciente.doenca = request.form.get("doenca", "").strip()
 
-        if not paciente.nome or not paciente.cpf or not idade_str:
+        if not nome_novo or not cpf_novo or not idade_str:
             flash("Preencha todos os campos obrigatórios.", "danger")
+            return redirect(url_for("editar_paciente", id=id))
+
+        if not validar_cpf(cpf_novo):
+            flash("Erro: O CPF deve conter 11 números válidos (não são aceitos valores negativos ou letras).", "danger")
             return redirect(url_for("editar_paciente", id=id))
 
         try:
@@ -293,8 +393,14 @@ def editar_paciente(id):
             if idade <= 0 or idade > 120:
                 flash("Erro: Insira uma idade válida entre 1 e 120 anos.", "danger")
                 return redirect(url_for("editar_paciente", id=id))
+
+            paciente.nome = nome_novo
+            paciente.cpf = cpf_novo
             paciente.idade = idade
-            
+
+            if current_user.perfil == "medico":
+                paciente.doenca = request.form.get("doenca", "").strip()
+
             db.session.commit()
             flash("Paciente atualizado com sucesso!", "success")
             return redirect(url_for("pacientes"))
@@ -310,9 +416,13 @@ def editar_paciente(id):
     return render_template("editar_paciente.html", paciente=paciente, perfil=current_user.perfil)
 
 
-@app.route("/pacientes/apagar/<int:id>")
+@app.route("/pacientes/apagar/<int:id>", methods=["POST"])
 @login_required
 def apagar_paciente(id):
+    """
+    Exclui um paciente (admin e médico). Aceita só POST — abrir a URL no navegador não
+    exclui. Os exames do paciente são excluídos junto (ver PacienteModel).
+    """
     if current_user.perfil == "paciente":
         return redirect(url_for("painel_paciente"))
 
@@ -335,6 +445,10 @@ def apagar_paciente(id):
 @app.route("/medicos", methods=["GET", "POST"])
 @login_required
 def medicos():
+    """
+    Lista (GET) e cadastra (POST) médicos. Acesso exclusivo do perfil "medico"
+    (o admin NÃO entra). Nome, CRM e especialidade são obrigatórios; CRM é único.
+    """
     if current_user.perfil != "medico":
         flash("Área restrita exclusivamente ao corpo médico.", "danger")
         return redirect(url_for("index"))
@@ -371,6 +485,11 @@ def medicos():
 @app.route("/medicos/editar/<int:id>", methods=["GET", "POST"])
 @login_required
 def editar_medico(id):
+    """
+    Edita um médico (somente perfil "medico"). Os atributos são alterados no objeto
+    antes da validação, mas só vão ao banco no commit: se algum campo vier vazio,
+    nada é gravado.
+    """
     if current_user.perfil != "medico":
         flash("Acesso negado.", "danger")
         return redirect(url_for("index"))
@@ -400,9 +519,10 @@ def editar_medico(id):
     return render_template("editar_medico.html", medico=medico)
 
 
-@app.route("/medicos/apagar/<int:id>")
+@app.route("/medicos/apagar/<int:id>", methods=["POST"])
 @login_required
 def apagar_medico(id):
+    """Exclui um médico (somente perfil "medico", somente POST)."""
     if current_user.perfil != "medico":
         flash("Acesso negado.", "danger")
         return redirect(url_for("index"))
@@ -426,6 +546,14 @@ def apagar_medico(id):
 @app.route("/exames", methods=["GET", "POST"])
 @login_required
 def exames():
+    """
+    Lista (GET) e solicita (POST) exames.
+
+    GET: o paciente vê só os próprios exames; admin e médico veem todos.
+    POST: bloqueado para paciente. O exame é ligado ao paciente cujo CPF seja IGUAL ao
+    informado — a comparação é exata, inclusive pontos e traço — e o nome do exame
+    e o CPF são obrigatórios.
+    """
     perfil = current_user.perfil
     usuario_logado = current_user.id
 
@@ -487,9 +615,10 @@ def exames():
     return render_template("exames.html", exames=exames_lista, perfil=perfil)
 
 
-@app.route("/exames/apagar/<int:id>")
+@app.route("/exames/apagar/<int:id>", methods=["POST"])
 @login_required
 def apagar_exame(id):
+    """Exclui um exame (admin e médico, somente POST). Paciente é barrado."""
     if current_user.perfil == "paciente":
         flash("Acesso negado.", "danger")
         return redirect(url_for("painel_paciente"))
@@ -513,6 +642,10 @@ def apagar_exame(id):
 @app.route("/ajuda")
 @login_required
 def ajuda():
+    """
+    Tela "Triagem & Ajuda": lista os registros da tabela registros_ajuda (somente
+    consulta). Admin e médico acessam; paciente recebe 403 (bloqueio.html).
+    """
     if current_user.perfil == "paciente":
         return render_template("bloqueio.html"), 403
 
@@ -531,6 +664,11 @@ def ajuda():
 @app.route("/busca")
 @login_required
 def busca():
+    """
+    Pesquisa geral (admin e médico), parâmetro ?q=termo. Procura, sem diferenciar
+    maiúsculas, em: pacientes (nome, CPF), médicos (nome, CRM, especialidade) e
+    exames (nome do exame). Sem termo, devolve a página sem resultados.
+    """
     if current_user.perfil == "paciente":
         return redirect(url_for("login"))
 
@@ -570,6 +708,8 @@ def busca():
 
 @app.errorhandler(404)
 def pagina_nao_encontrada(e):
+    # PROBLEMA CONHECIDO: aqui a mensagem é enviada como "erro", mas erro.html lê a
+    # variável "mensagem"; por isso o texto não aparece na tela.
     return render_template("erro.html", erro="Página não encontrada"), 404
 
 
@@ -578,6 +718,8 @@ def pagina_nao_encontrada(e):
 # ==========================================
 
 if __name__ == "__main__":
+    # Cria as tabelas que ainda não existem (não altera tabelas já criadas) e inicia
+    # o servidor de desenvolvimento em modo debug (recarrega ao salvar arquivos).
     with app.app_context():
         db.create_all()
     app.run(debug=True)
